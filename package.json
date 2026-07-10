@@ -1,0 +1,15 @@
+{
+  "name": "pickmeup-bot",
+  "version": "1.0.0",
+  "description": "Pick Me Up inspired gacha dungeon RPG bot for WhatsApp (Baileys)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.18",
+    "@hapi/boom": "^10.0.1",
+    "pino": "^9.5.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}
