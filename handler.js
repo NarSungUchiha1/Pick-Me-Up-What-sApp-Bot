@@ -1,4 +1,5 @@
 const db = require('./lib/db')
+const { box } = require('./lib/ui')
 const { summon, PITY_LIMIT } = require('./game/gacha')
 const { climb } = require('./game/battle')
 const { stars, heroPower, expNeeded } = require('./game/heroes')
@@ -18,21 +19,22 @@ function getText(msg) {
   )
 }
 
-const MENU = `🗼 *PICK ME UP — WhatsApp Edition* 🗼
-_You are the Master. Summon heroes. Climb the tower._
-
-*${PREFIX}start* — register as a Master
-*${PREFIX}profile* — your stats
-*${PREFIX}daily* — claim 💎${DAILY_GEMS} (every 24h)
-
-*${PREFIX}summon* — 1 pull (💎100)
-*${PREFIX}summon10* — 10 pulls (💎900, discount)
-_Pity: guaranteed 5★ within ${PITY_LIMIT} pulls_
-
-*${PREFIX}heroes* — your hero list
-*${PREFIX}hero <n>* — hero details
-*${PREFIX}party <n> <n> <n>* — set battle party (max 3)
-*${PREFIX}climb* — fight your current floor`
+const MENU = box('PICK ME UP', [
+  '_Summon heroes. Climb the tower._',
+  '',
+  `🎮 *${PREFIX}start* — become a Master`,
+  `👤 *${PREFIX}profile* — your stats`,
+  `🎁 *${PREFIX}daily* — 💎${DAILY_GEMS} every 24h`,
+  '',
+  `🔮 *${PREFIX}summon* — 1 pull (💎100)`,
+  `🔮 *${PREFIX}summon10* — 10 pulls (💎900)`,
+  `🎯 _pity: 5★ within ${PITY_LIMIT} pulls_`,
+  '',
+  `🦸 *${PREFIX}heroes* — your hero list`,
+  `📜 *${PREFIX}hero <n>* — hero details`,
+  `🛡️ *${PREFIX}party <n> <n> <n>* — set party`,
+  `⚔️ *${PREFIX}climb* — fight your floor`
+])
 
 module.exports = async function handler(sock, msg) {
   const text = getText(msg).trim()
@@ -56,12 +58,17 @@ module.exports = async function handler(sock, msg) {
   if (cmd === 'start') {
     if (player) return reply(`You're already a Master, *${player.name}*. Type ${PREFIX}menu.`)
     player = db.createPlayer(store, sender, pushName)
-    return reply(
-      `🎮 Welcome, Master *${pushName}*!\n\n` +
-      `You've been given:\n💎 ${player.gems} gems\n💰 ${player.gold} gold\n\n` +
-      `Start with *${PREFIX}summon10*, then *${PREFIX}party 1 2 3* and *${PREFIX}climb*!\n` +
-      `Full commands: *${PREFIX}menu*`
-    )
+    return reply(box('NEW MASTER', [
+      `👤 *Name:* ${pushName}`,
+      `💎 *Gems:* ${player.gems}`,
+      `💰 *Gold:* ${player.gold}`,
+      '',
+      `1️⃣ *${PREFIX}summon10*`,
+      `2️⃣ *${PREFIX}party 1 2 3*`,
+      `3️⃣ *${PREFIX}climb*`,
+      '',
+      `📜 all commands: *${PREFIX}menu*`
+    ]))
   }
 
   if (!player) return reply(`You're not registered yet! Type *${PREFIX}start* first.`)
@@ -69,24 +76,33 @@ module.exports = async function handler(sock, msg) {
   switch (cmd) {
     case 'profile': {
       const best = player.heroes.reduce((a, b) => (b.rarity > (a?.rarity || 0) ? b : a), null)
-      return reply(
-        `👤 *Master ${player.name}*\n\n` +
-        `🗼 Floor: ${player.floor}\n💎 Gems: ${player.gems}\n💰 Gold: ${player.gold}\n` +
-        `🦸 Heroes: ${player.heroes.length}\n🎯 Pity: ${player.pity}/${PITY_LIMIT}\n` +
-        (best ? `🏅 Best hero: ${stars(best.rarity)} ${best.name} (Lv.${best.level})` : '')
-      )
+      return reply(box('MASTER PROFILE', [
+        `👤 *Name:* ${player.name}`,
+        `🗼 *Floor:* ${player.floor}`,
+        `💎 *Gems:* ${player.gems}`,
+        `💰 *Gold:* ${player.gold}`,
+        `🦸 *Heroes:* ${player.heroes.length}`,
+        `🎯 *Pity:* ${player.pity}/${PITY_LIMIT}`,
+        ...(best ? [`🏅 *Best:* ${stars(best.rarity)} ${best.name} (Lv.${best.level})`] : [])
+      ]))
     }
 
     case 'daily': {
       const now = Date.now()
       if (now - player.lastDaily < DAY_MS) {
         const hrs = Math.ceil((DAY_MS - (now - player.lastDaily)) / 3600000)
-        return reply(`⏳ Already claimed. Come back in ~${hrs}h.`)
+        return reply(box('DAILY REWARD', [
+          `⏳ *Status:* already claimed`,
+          `🕐 *Next claim:* ~${hrs}h`
+        ]))
       }
       player.lastDaily = now
       player.gems += DAILY_GEMS
       db.save(store)
-      return reply(`🎁 Daily claimed! +💎${DAILY_GEMS}\nTotal: 💎${player.gems}`)
+      return reply(box('DAILY REWARD', [
+        `🎁 *Claimed:* +💎${DAILY_GEMS}`,
+        `💎 *Total:* ${player.gems}`
+      ]))
     }
 
     case 'summon':
@@ -111,7 +127,12 @@ module.exports = async function handler(sock, msg) {
         const inParty = player.party.includes(i) ? ' 🛡️' : ''
         return `*${i + 1}.* ${stars(h.rarity)} ${h.name} — Lv.${h.level}${inParty}`
       })
-      return reply(`🦸 *YOUR HEROES*\n\n${lines.join('\n')}\n\n🛡️ = in party. Set party: *${PREFIX}party 1 2 3*`)
+      return reply(box('YOUR HEROES', [
+        ...lines,
+        '',
+        '🛡️ = in party',
+        `set party: *${PREFIX}party 1 2 3*`
+      ]))
     }
 
     case 'hero': {
@@ -119,19 +140,22 @@ module.exports = async function handler(sock, msg) {
       const h = player.heroes[n - 1]
       if (!h) return reply(`Invalid number. Check *${PREFIX}heroes*.`)
       const p = heroPower(h)
-      return reply(
-        `${stars(h.rarity)} *${h.name}*\n\n` +
-        `Class: ${h.class}\nLevel: ${h.level}\n` +
-        `EXP: ${h.exp || 0}/${expNeeded(h.level)}\n` +
-        `⚔️ ATK: ${p.atk}\n❤️ HP: ${p.hp}`
-      )
+      return reply(box('HERO INFO', [
+        `${stars(h.rarity)} *${h.name}*`,
+        '',
+        `🎭 *Class:* ${h.class}`,
+        `📈 *Level:* ${h.level}`,
+        `✨ *EXP:* ${h.exp || 0}/${expNeeded(h.level)}`,
+        `⚔️ *ATK:* ${p.atk}`,
+        `❤️ *HP:* ${p.hp}`
+      ]))
     }
 
     case 'party': {
       if (args.length === 0) {
         if (player.party.length === 0) return reply(`No party set. Use *${PREFIX}party 1 2 3*.`)
         const names = player.party.map(i => player.heroes[i]?.name || '???')
-        return reply(`🛡️ Current party: ${names.join(', ')}`)
+        return reply(box('BATTLE PARTY', names.map((n, i) => `${i + 1}️⃣ *${n}*`)))
       }
       const picks = args.slice(0, 3).map(a => parseInt(a) - 1)
       if (picks.some(i => isNaN(i) || !player.heroes[i])) {
@@ -140,7 +164,11 @@ module.exports = async function handler(sock, msg) {
       player.party = [...new Set(picks)]
       db.save(store)
       const names = player.party.map(i => player.heroes[i].name)
-      return reply(`🛡️ Party set: *${names.join('*, *')}*\nNow *${PREFIX}climb*!`)
+      return reply(box('BATTLE PARTY', [
+        ...names.map((n, i) => `${i + 1}️⃣ *${n}*`),
+        '',
+        `⚔️ ready — *${PREFIX}climb*!`
+      ]))
     }
 
     case 'climb':

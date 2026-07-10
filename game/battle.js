@@ -1,4 +1,5 @@
 const { heroPower, expNeeded, stars } = require('./heroes')
+const { box } = require('../lib/ui')
 
 const MONSTERS = [
   'Sewer Rat', 'Cave Goblin', 'Bone Soldier', 'Mud Golem', 'Dire Wolf',
@@ -44,7 +45,12 @@ function climb(player) {
     teamHp += p.hp
   }
 
-  const log = [`⚔️ *FLOOR ${floor}* — ${enemy.name}`, `Enemy: ATK ${enemy.atk} / HP ${enemy.hp}`, `Party: ATK ${teamAtk} / HP ${teamHp}`, '']
+  const log = [
+    `🗼 *Enemy:* ${enemy.name}`,
+    `💢 *ATK:* ${enemy.atk} / ❤️ *HP:* ${enemy.hp}`,
+    `🛡️ *Party:* ⚔️ ${teamAtk} / ❤️ ${teamHp}`,
+    ''
+  ]
 
   // simple turn-based sim
   let eHp = enemy.hp
@@ -81,15 +87,15 @@ function climb(player) {
     }
 
     log.push('', `🏆 *VICTORY!* Floor ${floor} cleared.`)
-    log.push(`💰 +${goldGain} gold | 💎 +${gemGain} gems | ✨ +${expGain} EXP each`)
+    log.push(`💰 +${goldGain} | 💎 +${gemGain} | ✨ +${expGain} EXP`)
     if (levelUps.length) log.push(...levelUps)
-    log.push('', `Next: Floor ${player.floor}${player.floor % 10 === 0 ? ' — ⚠️ BOSS FLOOR!' : ''}`)
+    log.push('', `🗼 *Next:* Floor ${player.floor}${player.floor % 10 === 0 ? ' ⚠️ *BOSS!*' : ''}`)
   } else {
     log.push('', `☠️ *DEFEAT...* Floor ${floor} holds.`)
-    log.push('Level up your heroes (.climb lower floors auto-retry), summon better ones, or fix your party.')
+    log.push('level heroes, summon, or fix party')
   }
 
-  return { text: log.join('\n') }
+  return { text: box(`FLOOR ${floor}`, log) }
 }
 
 module.exports = { climb }

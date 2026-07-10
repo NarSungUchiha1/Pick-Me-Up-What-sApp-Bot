@@ -1,4 +1,5 @@
 const { HEROES, stars } = require('./heroes')
+const { box } = require('../lib/ui')
 
 // Rates: brutal, like the real thing.
 const RATES = [
@@ -64,7 +65,12 @@ function summon(player, count) {
   else if (best === 1 && results.every(r => r.rarity === 1)) flair = '\n\n💀 All 1★... a true Pick Me Up experience.'
 
   return {
-    text: `🔮 *SUMMON RESULTS* 🔮\n\n${lines.join('\n')}${flair}\n\n💎 Gems left: ${player.gems} | Pity: ${player.pity}/${PITY_LIMIT}`
+    text: box('SUMMON RESULTS', [
+      ...lines,
+      '',
+      `💎 *Gems left:* ${player.gems}`,
+      `🎯 *Pity:* ${player.pity}/${PITY_LIMIT}`
+    ]) + flair
   }
 }
 
