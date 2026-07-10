@@ -1,3 +1,18 @@
+// libsignal logs decryption noise directly to the console, bypassing pino.
+// Filter it out so the panel console stays readable.
+const NOISY = [
+  'Closing session', 'Closing open session', 'SessionEntry',
+  'Failed to decrypt', 'Bad MAC', 'Session error', 'Removing old closed session'
+]
+for (const level of ['log', 'info', 'warn', 'error', 'debug']) {
+  const orig = console[level].bind(console)
+  console[level] = (...args) => {
+    const s = args.map(a => (typeof a === 'string' ? a : String(a?.message || ''))).join(' ')
+    if (NOISY.some(n => s.includes(n))) return
+    orig(...args)
+  }
+}
+
 const {
   default: makeWASocket,
   useMultiFileAuthState,
